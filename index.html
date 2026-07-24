@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>FlipPhoneOS | Liquid Glass Phone</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #7d6cff;
+            --accent-soft: #b69bff;
+            --glass-bg: rgba(255,255,255,0.16);
+            --glass-border: rgba(255,255,255,0.3);
+            --glass-shadow: 0 30px 80px rgba(0,0,0,0.24);
+            --bg: radial-gradient(circle at top, #1f1b3b 0%, #090914 100%);
+            --text: #f5f5ff;
+            --surface: rgba(18,16,34,0.85);
+            --surface-strong: rgba(14,11,28,0.96);
+            --surface-soft: rgba(255,255,255,0.08);
+            --border: rgba(255,255,255,0.18);
+            --shadow: 0 20px 60px rgba(0,0,0,0.32);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; background: linear-gradient(180deg, #08080f 0%, #0c0a1a 100%); color: var(--text); display: flex; justify-content: center; align-items: center; }
+        body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(circle at top, rgba(125,108,255,0.16), transparent 35%), radial-gradient(circle at bottom, rgba(71,207,255,0.08), transparent 20%); pointer-events:none; }
+
+        #phone-shell {
+            width: min(420px, 95vw);
+            aspect-ratio: 9 / 19.5;
+            border-radius: 48px;
+            background: linear-gradient(180deg, rgba(20,18,40,0.92) 0%, rgba(13,11,25,0.98) 100%);
+            box-shadow: 0 40px 120px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.06);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+        #phone-frame {
+            position: absolute;
+            inset: 14px;
+            border-radius: 34px;
+            overflow: hidden;
+            background: var(--bg);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+        }
+
+        .status-bar {
+            position: absolute;
+            inset: 18px 18px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: rgba(255,255,255,0.88);
+            font-size: 0.84rem;
+            z-index: 2;
+        }
+        .status-bar .left, .status-bar .right { display: flex; gap: 10px; align-items: center; }
+        .status-bar i { font-size: 0.92rem; }
+
+        .device-notch {
+            position: absolute;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 180px;
+            height: 34px;
+            border-radius: 0 0 24px 24px;
+            background: rgba(0,0,0,0.24);
+            box-shadow: inset 0 -1px 0 rgba(255,255,255,0.08);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, width 0.2s ease;
+            z-index: 1;
+        }
+        .gesture-bar {
+            position: absolute;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.22);
+            opacity: 0;
+            transition: opacity 0.2s ease, width 0.2s ease;
+            z-index: 1;
+        }
+        .iphone-mode .device-notch { opacity: 1; }
+        .iphone-mode .gesture-bar { opacity: 1; }
+        .android-mode .device-notch {
+            opacity: 1;
+            width: 80px;
+            height: 8px;
+            border-radius: 999px;
+            top: 20px;
+            left: auto;
+            right: 20px;
+            transform: none;
+            background: rgba(255,255,255,0.14);
+        }
+        .android-mode .gesture-bar {
+            width: 80px;
+            bottom: 20px;
+            opacity: 1;
+        }
+        .iphone-mode #phone-shell { border-radius: 52px; }
+        .android-mode #phone-shell { border-radius: 32px; }
+
+        .home-screen {
+            position: absolute;
+            inset: 0;
+            padding: 70px 18px 94px;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 20px;
+            overflow: hidden;
+        }
+        .home-screen::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 20%, rgba(125,108,255,0.18), transparent 18%), radial-gradient(circle at 80% 80%, rgba(0,190,255,0.12), transparent 12%);
+            pointer-events: none;
+        }
+        .search-panel {
+            position: relative;
+            z-index: 1;
+            padding: 14px 16px;
+            border-radius: 24px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.16);
+            backdrop-filter: blur(20px);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .search-panel input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            outline: none;
+            font-size: 0.95rem;
+        }
+        .search-panel i { color: var(--accent); }
+
+        .app-grid {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+        .app-icon {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 24px;
+            padding: 14px 8px;
+            display: grid;
+            place-items: center;
+            gap: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease;
+            backdrop-filter: blur(20px);
+        }
+        .app-icon:hover { transform: translateY(-4px); background: rgba(255,255,255,0.16); }
+        .app-icon i { font-size: 1.55rem; color: var(--accent); }
+        .app-icon span { font-size: 0.78rem; color: rgba(255,255,255,0.9); line-height: 1.3; }
+
+        .dock {
+            position: absolute;
+            inset: auto 18px 18px;
+            height: 76px;
+            border-radius: 30px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.16);
+            backdrop-filter: blur(22px);
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 0 12px;
+            z-index: 2;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+        }
+        .dock-button {
+            width: 52px;
+            height: 52px;
+            border-radius: 18px;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.18);
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+        .dock-button:hover { transform: translateY(-3px); background: rgba(255,255,255,0.14); }
+        .dock-button i { color: var(--accent); font-size: 1.2rem; }
+
+        .phone-app {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            background: rgba(13,11,23,0.92);
+            backdrop-filter: blur(22px);
+            z-index: 5;
+            overflow: hidden;
+        }
+        .phone-app.active { display: flex; }
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 18px 16px;
+            background: rgba(255,255,255,0.08);
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+            backdrop-filter: blur(20px);
+        }
+        .app-header h2 { margin: 0; font-size: 1rem; letter-spacing: 0.03em; }
+        .app-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,0.12);
+            cursor: pointer;
+            color: var(--text);
+        }
+        .app-content {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+            display: grid;
+            gap: 18px;
+        }
+        .panel {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 24px;
+            padding: 18px;
+            backdrop-filter: blur(20px);
+            box-shadow: inset 0 0 0 rgba(255,255,255,0.05);
+        }
+        #oobe-overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0,0,0,0.75);
+            z-index: 9999;
+            padding: 20px;
+        }
+        #oobe-sheet {
+            width: min(520px, 100%);
+            border-radius: 32px;
+            background: rgba(12,12,22,0.96);
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+            backdrop-filter: blur(24px);
+            overflow: hidden;
+        }
+        #oobe-header {
+            padding: 28px 26px 18px;
+            background: rgba(255,255,255,0.06);
+            border-bottom: 1px solid rgba(255,255,255,0.12);
+        }
+        #oobe-header h2 { margin: 0; font-size: 1.55rem; color: var(--accent); }
+        #oobe-header p { margin: 10px 0 0; color: rgba(255,255,255,0.82); line-height: 1.6; }
+        #oobe-form { display: grid; gap: 16px; padding: 22px 26px 26px; }
+        #oobe-form select, #oobe-form input { width: 100%; border-radius: 18px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: inherit; padding: 14px 16px; outline: none; }
+        #oobe-form textarea { width: 100%; border-radius: 18px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: inherit; padding: 14px 16px; resize: vertical; min-height: 120px; }
+        #oobe-form .oobe-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        #oobe-form button { flex: 1; min-width: 140px; border-radius: 18px; border: none; padding: 14px 18px; background: var(--accent); color: white; cursor: pointer; transition: transform 0.2s ease, background 0.2s ease; }
+        #oobe-form button:hover { transform: translateY(-1px); background: #957dff; }
+        #oobe-hint { color: rgba(255,255,255,0.68); font-size: 0.9rem; }
+        .panel h3 { margin: 0 0 12px; font-size: 0.95rem; color: var(--accent-soft); }
+        .panel p { margin: 0; color: rgba(255,255,255,0.88); line-height: 1.6; }
+        .panel button {
+            margin-top: 14px;
+            border: none;
+            border-radius: 16px;
+            padding: 12px 16px;
+            background: rgba(125,108,255,0.22);
+            color: white;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .panel button:hover { transform: translateY(-1px); background: rgba(125,108,255,0.36); }
+
+        .ecosystem-grid { display: grid; gap: 12px; }
+        .ecosystem-card { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 20px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
+        .ecosystem-card i { font-size: 1.35rem; color: var(--accent); width: 36px; text-align: center; }
+        .ecosystem-card div { display: grid; gap: 4px; }
+        .ecosystem-card strong { color: white; font-size: 0.95rem; }
+        .ecosystem-card small { color: rgba(255,255,255,0.65); }
+
+        .vm-shell { display: grid; gap: 18px; }
+        .vm-status { padding: 18px; border-radius: 22px; background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.12); }
+        .vm-status p { margin: 0; color: rgba(255,255,255,0.86); line-height: 1.6; }
+        .vm-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+        .vm-actions button { flex: 1 1 120px; }
+        .terminal-box { padding: 16px; border-radius: 20px; background: rgba(0,0,0,0.24); min-height: 210px; overflow-y: auto; font-family: 'Fira Code', monospace; font-size: 0.9rem; color: #d7d7ff; line-height: 1.5; }
+        .terminal-input { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .terminal-input input { flex: 1; min-width: 120px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: var(--text); padding: 12px 14px; outline: none; }
+
+        .app-list { display: grid; gap: 12px; }
+        .app-list button { width: 100%; text-align: left; }
+        .settings-toggle { display: grid; gap: 14px; }
+        .settings-toggle label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 0.93rem; }
+        .settings-toggle select, .settings-toggle input[type='color'] { width: 100%; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: var(--text); }
+        .status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.08); color: var(--text); }
+
+        .connection-banner { display: grid; gap: 10px; }
+        .connection-banner span { font-size: 0.88rem; color: rgba(255,255,255,0.76); }
+        .connection-banner strong { color: var(--accent-soft); }
+    </style>
+</head>
+<body>
+    <div id="phone-shell">
+        <div id="phone-frame">
+            <div class="status-bar">
+                <div class="left"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i></div>
+                <div>09:28</div>
+                <div class="right"><i class="fas fa-moon"></i><span>86%</span><i class="fas fa-battery-three-quarters"></i></div>
+            </div>
+            <div class="device-notch" id="device-notch"></div>
+            <div class="gesture-bar" id="gesture-bar"></div>
+
+            <div class="home-screen" id="home-screen">
+                <div class="search-panel">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search FlipOS…" oninput="filterApps(this.value)">
+                </div>
+
+                <div class="app-grid" id="app-grid">
+                    <div class="app-icon" onclick="openApp('phone-app')"><i class="fas fa-phone"></i><span>Flip Phone</span></div>
+                    <div class="app-icon" onclick="openApp('messages-app')"><i class="fas fa-comment-dots"></i><span>Flip Messages</span></div>
+                    <div class="app-icon" onclick="openApp('photos-app')"><i class="fas fa-image"></i><span>Flip Photos</span></div>
+                    <div class="app-icon" onclick="openApp('browser-app')"><i class="fas fa-globe"></i><span>Flip Browser</span></div>
+                        <div class="app-icon" onclick="openApp('music-app')"><i class="fas fa-music"></i><span>Flip Music</span></div>
+                    <div class="app-icon" onclick="openApp('store-app')"><i class="fas fa-shopping-basket"></i><span>Flip Store</span></div>
+                    <div class="app-icon" onclick="openApp('chat-app')"><i class="fas fa-comments"></i><span>Flip Chat</span></div>
+                    <div class="app-icon" onclick="openApp('vm-app')"><i class="fas fa-desktop"></i><span>Flip VM</span></div>
+                    <div class="app-icon" onclick="openApp('connect-app')"><i class="fas fa-link"></i><span>Flip Connect</span></div>
+                    <div class="app-icon" onclick="openApp('settings-app')"><i class="fas fa-cog"></i><span>Settings</span></div>
+                </div>
+            </div>
+
+            <div class="dock">
+                <div class="dock-button" onclick="openApp('phone-app')"><i class="fas fa-phone"></i></div>
+                <div class="dock-button" onclick="openApp('browser-app')"><i class="fas fa-globe"></i></div>
+                <div class="dock-button" onclick="openApp('music-app')"><i class="fas fa-music"></i></div>
+                <div class="dock-button" onclick="openApp('settings-app')"><i class="fas fa-cog"></i></div>
+            </div>
+
+            <div class="phone-app" id="phone-app">
+                <div class="app-header">
+                    <h2>Flip Phone</h2>
+                    <div class="app-close" onclick="closeApp('phone-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content">
+                    <div class="panel">
+                        <h3>Dialer</h3>
+                        <p>Имя: Flip Friend</p>
+                        <div class="status-pill"><i class="fas fa-check-circle"></i> Connected to Flip Network</div>
+                        <button onclick="alert('Connecting call...')">Call Flip Desktop</button>
+                    </div>
+                    <div class="panel">
+                        <h3>Recent</h3>
+                        <div class="ecosystem-card"><i class="fas fa-laptop"></i><div><strong>FlipOS Desktop</strong><small>Ready to handoff.</small></div></div>
+                        <div class="ecosystem-card"><i class="fas fa-tablet-alt"></i><div><strong>FlipPad</strong><small>Share clipboard & media.</small></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="messages-app">
+                <div class="app-header">
+                    <h2>Flip Messages</h2>
+                    <div class="app-close" onclick="closeApp('messages-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content">
+                    <div class="panel">
+                        <h3>Shared conversations</h3>
+                        <p>FlipOS позволяет синхронизировать сообщения между телефоном и рабочим столом.</p>
+                    </div>
+                    <div class="panel">
+                        <button onclick="alert('Message sent to FlipOS Desktop!')">Send message to FlipOS</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="photos-app">
+                <div class="app-header">
+                    <h2>Flip Photos</h2>
+                    <div class="app-close" onclick="closeApp('photos-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content">
+                    <div class="panel">
+                        <h3>Recent captures</h3>
+                        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                            <div style="aspect-ratio:4/5; border-radius:20px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14);"></div>
+                            <div style="aspect-ratio:4/5; border-radius:20px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14);"></div>
+                            <div style="aspect-ratio:4/5; border-radius:20px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14);"></div>
+                            <div style="aspect-ratio:4/5; border-radius:20px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14);"></div>
+                        </div>
+                        <button onclick="alert('Syncing photos to FlipOS Desktop...')">Sync to FlipOS</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="browser-app">
+                <div class="app-header">
+                    <h2>Flip Browser</h2>
+                    <div class="app-close" onclick="closeApp('browser-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content">
+                    <div class="panel">
+                        <h3>Browse with continuity</h3>
+                        <p>Откройте тот же сайт на FlipOS Desktop одним нажатием.</p>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <input id="phone-browser-url" type="text" placeholder="https://flipos.example" style="flex:1; min-width:140px; padding:12px 14px; border-radius:18px; border:1px solid rgba(255,255,255,0.16); background:rgba(255,255,255,0.08); color:inherit;">
+                            <button onclick="openFlipBrowser()">Open</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="music-app">
+                <div class="app-header">
+                    <h2>Flip Music</h2>
+                    <div class="app-close" onclick="closeApp('music-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content">
+                    <div class="panel">
+                        <h3>Now playing</h3>
+                        <p>Используйте Flip Music как часть единой экосистемы: музыка на телефоне, звук на рабочем столе.</p>
+                        <audio controls style="width:100%; border-radius:14px; overflow:hidden;"> <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg"> </audio>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="store-app">
+                <div class="app-header">
+                    <h2>Flip Store</h2>
+                    <div class="app-close" onclick="closeApp('store-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content">
+                    <div class="panel">
+                        <h3>Your ecosystem apps</h3>
+                        <p>Загружайте приложения, которые будут доступны и на Flip Phone, и на FlipOS Desktop.</p>
+                        <div class="app-list">
+                            <button onclick="alert('Installed Flip Sync!')">Flip Sync</button>
+                            <button onclick="alert('Installed Glass Studio!')">Glass Studio</button>
+                            <button onclick="alert('Installed Flip Weather!')">Flip Weather</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="vm-app">
+                <div class="app-header">
+                    <h2>Flip VM</h2>
+                    <div class="app-close" onclick="closeApp('vm-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content vm-shell">
+                    <div class="panel vm-status">
+                        <p id="phone-vm-status">Flip VM is ready. Boot a virtual FlipOS instance that can connect to your desktop environment.</p>
+                    </div>
+                    <div class="panel vm-actions">
+                        <button onclick="togglePhoneVm(this)">Boot VM</button>
+                        <button onclick="sendPhoneVmCommand()">Send Command</button>
+                    </div>
+                    <div class="terminal-box" id="phone-vm-terminal">&gt; virtual shell ready.<br>&gt; use the Boot button to start.</div>
+                    <div class="terminal-input">
+                        <input id="phone-vm-command" type="text" placeholder="help / status / ping / reboot">
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="chat-app">
+                <div class="app-header">
+                    <h2>Flip Chat</h2>
+                    <div class="app-close" onclick="closeApp('chat-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content">
+                    <div class="panel">
+                        <h3>Flip Chat English</h3>
+                        <p>Chat with anyone from the Flip ecosystem. Your phone number is stored and remembered permanently.</p>
+                        <button onclick="openFlipChat()">Open Flip Chat</button>
+                    </div>
+                    <div class="panel">
+                        <h3>Quick text</h3>
+                        <p>Enter a number and message to simulate texting anyone.</p>
+                        <div style="display:grid; gap:12px;">
+                            <input id="quick-text-number" type="text" placeholder="+1 555 123 4567" style="padding:12px 14px; border-radius:18px; border:1px solid rgba(255,255,255,0.16); background:rgba(255,255,255,0.08); color:inherit;">
+                            <textarea id="quick-text-message" rows="4" placeholder="Your message..." style="padding:12px 14px; border-radius:18px; border:1px solid rgba(255,255,255,0.16); background:rgba(255,255,255,0.08); color:inherit; resize:vertical;"></textarea>
+                            <button onclick="sendQuickText()">Send Text</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="connect-app">
+                <div class="app-header">
+                    <h2>Flip Connect</h2>
+                    <div class="app-close" onclick="closeApp('connect-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content">
+                    <div class="panel connection-banner">
+                        <strong>Apple-style ecosystem for FlipOS.</strong>
+                        <span>Connect your phone, desktop, and other devices. Handoff, sync, and shared media work naturally across the system.</span>
+                    </div>
+                    <div class="ecosystem-grid">
+                        <div class="ecosystem-card"><i class="fas fa-laptop"></i><div><strong>FlipOS Desktop</strong><small>Open the desktop UI in your browser.</small></div></div>
+                        <div class="ecosystem-card"><i class="fas fa-tablet-alt"></i><div><strong>FlipPad</strong><small>Simulated tablet connection.</small></div></div>
+                        <div class="ecosystem-card"><i class="fas fa-cloud"></i><div><strong>FlipCloud</strong><small>Sync files and settings instantly.</small></div></div>
+                    </div>
+                    <div class="panel">
+                        <button onclick="connectFlipOS()">Open FlipOS Desktop</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phone-app" id="settings-app">
+                <div class="app-header">
+                    <h2>Settings</h2>
+                    <div class="app-close" onclick="closeApp('settings-app')"><i class="fas fa-times"></i></div>
+                </div>
+                <div class="app-content settings-toggle">
+                    <div class="panel">
+                        <h3>Appearance</h3>
+                        <label>Liquid Glass Intensity <select id="phone-glass" onchange="updateGlass()"><option value="strong">Strong</option><option value="normal" selected>Normal</option><option value="off">Off</option></select></label>
+                        <label>Device Style <select id="device-style" onchange="setDeviceMode(this.value)"><option value="iphone">iPhone</option><option value="android">Android</option><option value="auto">Auto</option></select></label>
+                        <label>Home Background <input type="color" id="phone-bg-color" value="#1f1b3b" onchange="updateBackground()"></label>
+                    </div>
+                    <div class="panel">
+                        <h3>About FlipPhoneOS</h3>
+                        <p>FlipPhoneOS mimics FlipOS styling in a liquid glass phone UI and keeps your phone connected to the Flip ecosystem.</p>
+                        <p class="status-pill"><i class="fas fa-info-circle"></i> Version FlipPhoneOS 27.0 Beta</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const glassLevels = {
+            strong: { bg: 'rgba(255,255,255,0.24)', border: 'rgba(255,255,255,0.42)' },
+            normal: { bg: 'rgba(255,255,255,0.16)', border: 'rgba(255,255,255,0.3)' },
+            off: { bg: 'rgba(255,255,255,0.02)', border: 'rgba(255,255,255,0.1)' }
+        };
+        function openApp(appId) {
+            document.querySelectorAll('.phone-app').forEach(el => el.classList.remove('active'));
+            document.getElementById(appId).classList.add('active');
+        }
+        function closeApp(appId) {
+            document.getElementById(appId).classList.remove('active');
+        }
+        function connectFlipOS() {
+            window.open('FlipOS.html', '_blank');
+        }
+        function openFlipBrowser() {
+            const url = document.getElementById('phone-browser-url').value.trim();
+            if (!url) return alert('Enter a URL first.');
+            window.open(url.startsWith('http') ? url : 'https://' + url, '_blank');
+        }
+        function filterApps(value) {
+            const query = value.toLowerCase();
+            document.querySelectorAll('.app-icon').forEach(icon => {
+                const label = icon.textContent.toLowerCase();
+                icon.style.display = label.includes(query) ? 'grid' : 'none';
+            });
+        }
+        function updateGlass() {
+            const mode = document.getElementById('phone-glass').value;
+            const style = glassLevels[mode];
+            document.documentElement.style.setProperty('--glass-bg', style.bg);
+            document.documentElement.style.setProperty('--glass-border', style.border);
+        }
+        function updateBackground() {
+            const color = document.getElementById('phone-bg-color').value;
+            document.querySelector('#phone-frame').style.background = `radial-gradient(circle at top, ${color} 0%, #090914 100%)`;
+        }
+        function openFlipChat() {
+            window.open('https://dmitriussim.github.io/FlipChatEnglish', '_blank');
+        }
+        function sendQuickText() {
+            const target = document.getElementById('quick-text-number').value.trim();
+            const message = document.getElementById('quick-text-message').value.trim();
+            if (!target || !message) return alert('Enter a phone number and message first.');
+            alert(`Message sent to ${target}: ${message}`);
+            document.getElementById('quick-text-message').value = '';
+        }
+        function setDeviceMode(mode) {
+            const root = document.documentElement;
+            root.classList.remove('iphone-mode', 'android-mode');
+            if (mode === 'android') {
+                root.classList.add('android-mode');
+            } else if (mode === 'iphone') {
+                root.classList.add('iphone-mode');
+            } else {
+                root.classList.add('iphone-mode');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setDeviceMode('iphone');
+            loadOobe();
+        });
+
+        function loadOobe() {
+            const storedNumber = localStorage.getItem('flip_phone_number');
+            if (!storedNumber) {
+                document.getElementById('oobe-overlay').style.display = 'flex';
+            } else {
+                document.getElementById('oobe-overlay').style.display = 'none';
+            }
+        }
+
+        function submitOobe() {
+            const country = document.getElementById('oobe-country').value;
+            const number = document.getElementById('oobe-number').value.trim();
+            if (!number || !country) return alert('Please choose your country and enter your phone number.');
+            const fullNumber = `${country} ${number}`;
+            localStorage.setItem('flip_phone_number', fullNumber);
+            localStorage.setItem('flip_phone_registered', 'true');
+            alert(`Welcome back! Your number ${fullNumber} is saved.`);
+            document.getElementById('oobe-overlay').style.display = 'none';
+        }
+
+        function clearOobe() {
+            localStorage.removeItem('flip_phone_number');
+            localStorage.removeItem('flip_phone_registered');
+            location.reload();
+        }
+
+        let vmPhoneBooted = false;
+        function togglePhoneVm(button) {
+            const status = document.getElementById('phone-vm-status');
+            const terminal = document.getElementById('phone-vm-terminal');
+            if (!vmPhoneBooted) {
+                vmPhoneBooted = true;
+                status.textContent = 'Booting Flip VM... virtual machine is starting inside your phone.';
+                terminal.innerHTML = '&gt; boot sequence started...<br>&gt; loading FlipOS shell...<br>&gt; ecosystem bridge connected.';
+                button.textContent = 'Shutdown VM';
+            } else {
+                vmPhoneBooted = false;
+                status.textContent = 'Flip VM is ready. Boot a virtual FlipOS instance that can connect to your desktop environment.';
+                terminal.textContent = '&gt; virtual shell ready.<br>&gt; use the Boot button to start.';
+                button.textContent = 'Boot VM';
+            }
+        }
+        function sendPhoneVmCommand() {
+            const input = document.getElementById('phone-vm-command');
+            const terminal = document.getElementById('phone-vm-terminal');
+            const command = input.value.trim().toLowerCase();
+            if (!vmPhoneBooted) return alert('Boot the VM first.');
+            if (!command) return;
+            let output = '';
+            switch (command) {
+                case 'help':
+                    output = '&gt; available commands: help, status, ping, reboot';
+                    break;
+                case 'status':
+                    output = '&gt; Flip VM: all systems glassy and connected.';
+                    break;
+                case 'ping':
+                    output = '&gt; pong from your liquid glass VM!';
+                    break;
+                case 'reboot':
+                    output = '&gt; rebooting...';
+                    vmPhoneBooted = false;
+                    document.querySelector('#vm-app button').textContent = 'Boot VM';
+                    break;
+                default:
+                    output = '&gt; command not recognized. Type help.';
+            }
+            terminal.innerHTML += `<br>&gt; ${command}<br>${output}`;
+            input.value = '';
+        }
+    </script>
+
+    <div id="oobe-overlay">
+        <div id="oobe-sheet">
+            <div id="oobe-header">
+                <h2>Welcome to FlipPhoneOS</h2>
+                <p>Please set up your phone number so Flip can remember you and connect with anyone instantly.</p>
+            </div>
+            <form id="oobe-form" onsubmit="event.preventDefault(); submitOobe();">
+                <label for="oobe-country">Country code</label>
+                <select id="oobe-country" required>
+                    <option value="">Select your country</option>
+                    <option value="+1">United States +1</option>
+                    <option value="+44">United Kingdom +44</option>
+                    <option value="+91">India +91</option>
+                    <option value="+61">Australia +61</option>
+                    <option value="+49">Germany +49</option>
+                    <option value="+81">Japan +81</option>
+                    <option value="+86">China +86</option>
+                    <option value="+7">Russia +7</option>
+                    <option value="+33">France +33</option>
+                    <option value="+39">Italy +39</option>
+                    <option value="+34">Spain +34</option>
+                    <option value="+55">Brazil +55</option>
+                    <option value="+27">South Africa +27</option>
+                    <option value="+92">Pakistan +92</option>
+                    <option value="+98">Iran +98</option>
+                    <option value="+82">South Korea +82</option>
+                    <option value="+971">United Arab Emirates +971</option>
+                    <option value="+973">Bahrain +973</option>
+                    <option value="+966">Saudi Arabia +966</option>
+                    <option value="+964">Iraq +964</option>
+                    <option value="+962">Jordan +962</option>
+                    <option value="+20">Egypt +20</option>
+                    <option value="+27">South Africa +27</option>
+                    <option value="+254">Kenya +254</option>
+                    <option value="+234">Nigeria +234</option>
+                    <option value="+234">Ghana +233</option>
+                    <option value="+374">Armenia +374</option>
+                    <option value="+353">Ireland +353</option>
+                    <option value="+31">Netherlands +31</option>
+                    <option value="+32">Belgium +32</option>
+                    <option value="+351">Portugal +351</option>
+                    <option value="+358">Finland +358</option>
+                    <option value="+45">Denmark +45</option>
+                    <option value="+46">Sweden +46</option>
+                    <option value="+47">Norway +47</option>
+                    <option value="+48">Poland +48</option>
+                    <option value="+354">Iceland +354</option>
+                    <option value="+385">Croatia +385</option>
+                    <option value="+420">Czech Republic +420</option>
+                    <option value="+370">Lithuania +370</option>
+                    <option value="+371">Latvia +371</option>
+                    <option value="+358">Åland Islands +358</option>
+                    <option value="+423">Liechtenstein +423</option>
+                    <option value="+351">Azores +351</option>
+                    <option value="+507">Panama +507</option>
+                    <option value="+52">Mexico +52</option>
+                    <option value="+54">Argentina +54</option>
+                    <option value="+56">Chile +56</option>
+                    <option value="+57">Colombia +57</option>
+                    <option value="+58">Venezuela +58</option>
+                    <option value="+591">Bolivia +591</option>
+                    <option value="+599">Caribbean Netherlands +599</option>
+                    <option value="+60">Malaysia +60</option>
+                    <option value="+62">Indonesia +62</option>
+                    <option value="+63">Philippines +63</option>
+                    <option value="+65">Singapore +65</option>
+                    <option value="+66">Thailand +66</option>
+                    <option value="+92">Pakistan +92</option>
+                    <option value="+94">Sri Lanka +94</option>
+                    <option value="+98">Iran +98</option>
+                    <option value="+212">Morocco +212</option>
+                    <option value="+216">Tunisia +216</option>
+                    <option value="+218">Libya +218</option>
+                    <option value="+220">Gambia +220</option>
+                    <option value="+221">Senegal +221</option>
+                    <option value="+222">Mauritania +222</option>
+                    <option value="+223">Mali +223</option>
+                    <option value="+224">Guinea +224</option>
+                    <option value="+225">Côte d'Ivoire +225</option>
+                    <option value="+226">Burkina Faso +226</option>
+                    <option value="+227">Niger +227</option>
+                    <option value="+228">Togo +228</option>
+                    <option value="+229">Benin +229</option>
+                    <option value="+230">Mauritius +230</option>
+                    <option value="+231">Liberia +231</option>
+                    <option value="+232">Sierra Leone +232</option>
+                    <option value="+233">Ghana +233</option>
+                    <option value="+234">Nigeria +234</option>
+                    <option value="+235">Chad +235</option>
+                    <option value="+236">Central African Republic +236</option>
+                    <option value="+237">Cameroon +237</option>
+                    <option value="+238">Cape Verde +238</option>
+                    <option value="+239">São Tomé and Príncipe +239</option>
+                    <option value="+240">Equatorial Guinea +240</option>
+                    <option value="+241">Gabon +241</option>
+                    <option value="+242">Republic of the Congo +242</option>
+                    <option value="+243">Democratic Republic of the Congo +243</option>
+                    <option value="+244">Angola +244</option>
+                    <option value="+245">Guinea-Bissau +245</option>
+                    <option value="+246">British Indian Ocean Territory +246</option>
+                    <option value="+248">Seychelles +248</option>
+                    <option value="+249">Sudan +249</option>
+                    <option value="+250">Rwanda +250</option>
+                    <option value="+251">Ethiopia +251</option>
+                    <option value="+252">Somalia +252</option>
+                    <option value="+253">Djibouti +253</option>
+                    <option value="+254">Kenya +254</option>
+                    <option value="+255">Tanzania +255</option>
+                    <option value="+256">Uganda +256</option>
+                    <option value="+257">Burundi +257</option>
+                    <option value="+258">Mozambique +258</option>
+                    <option value="+260">Zambia +260</option>
+                    <option value="+261">Madagascar +261</option>
+                    <option value="+262">Réunion +262</option>
+                    <option value="+263">Zimbabwe +263</option>
+                    <option value="+264">Namibia +264</option>
+                    <option value="+265">Malawi +265</option>
+                    <option value="+266">Lesotho +266</option>
+                    <option value="+267">Botswana +267</option>
+                    <option value="+268">Eswatini +268</option>
+                    <option value="+269">Comoros +269</option>
+                    <option value="+27">South Africa +27</option>
+                    <option value="+291">Eritrea +291</option>
+                    <option value="+297">Aruba +297</option>
+                    <option value="+298">Faroe Islands +298</option>
+                    <option value="+299">Greenland +299</option>
+                    <option value="+34">Spain +34</option>
+                    <option value="+350">Gibraltar +350</option>
+                    <option value="+351">Portugal +351</option>
+                    <option value="+352">Luxembourg +352</option>
+                    <option value="+353">Ireland +353</option>
+                    <option value="+354">Iceland +354</option>
+                    <option value="+355">Albania +355</option>
+                    <option value="+356">Malta +356</option>
+                    <option value="+357">Cyprus +357</option>
+                    <option value="+358">Finland +358</option>
+                    <option value="+359">Bulgaria +359</option>
+                    <option value="+36">Hungary +36</option>
+                    <option value="+370">Lithuania +370</option>
+                    <option value="+371">Latvia +371</option>
+                    <option value="+372">Estonia +372</option>
+                    <option value="+373">Moldova +373</option>
+                    <option value="+374">Armenia +374</option>
+                    <option value="+375">Belarus +375</option>
+                    <option value="+376">Andorra +376</option>
+                    <option value="+377">Monaco +377</option>
+                    <option value="+378">San Marino +378</option>
+                    <option value="+379">Vatican City +379</option>
+                    <option value="+380">Ukraine +380</option>
+                    <option value="+381">Serbia +381</option>
+                    <option value="+382">Montenegro +382</option>
+                    <option value="+383">Kosovo +383</option>
+                    <option value="+385">Croatia +385</option>
+                    <option value="+386">Slovenia +386</option>
+                    <option value="+387">Bosnia and Herzegovina +387</option>
+                    <option value="+389">North Macedonia +389</option>
+                    <option value="+40">Romania +40</option>
+                    <option value="+41">Switzerland +41</option>
+                    <option value="+420">Czech Republic +420</option>
+                    <option value="+421">Slovakia +421</option>
+                    <option value="+423">Liechtenstein +423</option>
+                    <option value="+43">Austria +43</option>
+                    <option value="+44">United Kingdom +44</option>
+                    <option value="+45">Denmark +45</option>
+                    <option value="+46">Sweden +46</option>
+                    <option value="+47">Norway +47</option>
+                    <option value="+48">Poland +48</option>
+                    <option value="+49">Germany +49</option>
+                    <option value="+51">Peru +51</option>
+                    <option value="+52">Mexico +52</option>
+                    <option value="+53">Cuba +53</option>
+                    <option value="+54">Argentina +54</option>
+                    <option value="+55">Brazil +55</option>
+                    <option value="+56">Chile +56</option>
+                    <option value="+57">Colombia +57</option>
+                    <option value="+58">Venezuela +58</option>
+                    <option value="+60">Malaysia +60</option>
+                    <option value="+61">Australia +61</option>
+                    <option value="+62">Indonesia +62</option>
+                    <option value="+63">Philippines +63</option>
+                    <option value="+64">New Zealand +64</option>
+                    <option value="+65">Singapore +65</option>
+                    <option value="+66">Thailand +66</option>
+                    <option value="+67">Undefined +67</option>
+                    <option value="+68">Undefined +68</option>
+                    <option value="+69">Undefined +69</option>
+                    <option value="+7">Russia/Kazakhstan +7</option>
+                    <option value="+81">Japan +81</option>
+                    <option value="+82">South Korea +82</option>
+                    <option value="+84">Vietnam +84</option>
+                    <option value="+86">China +86</option>
+                    <option value="+90">Turkey +90</option>
+                    <option value="+91">India +91</option>
+                    <option value="+92">Pakistan +92</option>
+                    <option value="+93">Afghanistan +93</option>
+                    <option value="+94">Sri Lanka +94</option>
+                    <option value="+95">Myanmar +95</option>
+                    <option value="+98">Iran +98</option>
+                    <option value="+211">South Sudan +211</option>
+                    <option value="+212">Morocco +212</option>
+                    <option value="+213">Algeria +213</option>
+                    <option value="+216">Tunisia +216</option>
+                    <option value="+218">Libya +218</option>
+                    <option value="+220">Gambia +220</option>
+                    <option value="+221">Senegal +221</option>
+                    <option value="+222">Mauritania +222</option>
+                    <option value="+223">Mali +223</option>
+                    <option value="+224">Guinea +224</option>
+                    <option value="+225">Ivory Coast +225</option>
+                    <option value="+226">Burkina Faso +226</option>
+                    <option value="+227">Niger +227</option>
+                    <option value="+228">Togo +228</option>
+                    <option value="+229">Benin +229</option>
+                    <option value="+230">Mauritius +230</option>
+                    <option value="+231">Liberia +231</option>
+                    <option value="+232">Sierra Leone +232</option>
+                    <option value="+233">Ghana +233</option>
+                    <option value="+234">Nigeria +234</option>
+                    <option value="+235">Chad +235</option>
+                    <option value="+236">Central African Rep. +236</option>
+                    <option value="+237">Cameroon +237</option>
+                    <option value="+238">Cape Verde +238</option>
+                    <option value="+239">São Tomé +239</option>
+                    <option value="+240">Eq. Guinea +240</option>
+                    <option value="+241">Gabon +241</option>
+                    <option value="+242">Congo +242</option>
+                    <option value="+243">DR Congo +243</option>
+                    <option value="+244">Angola +244</option>
+                    <option value="+245">Guinea-Bissau +245</option>
+                    <option value="+246">BIOT +246</option>
+                    <option value="+247">Ascension +247</option>
+                    <option value="+248">Seychelles +248</option>
+                    <option value="+249">Sudan +249</option>
+                    <option value="+250">Rwanda +250</option>
+                    <option value="+251">Ethiopia +251</option>
+                    <option value="+252">Somalia +252</option>
+                    <option value="+253">Djibouti +253</option>
+                    <option value="+254">Kenya +254</option>
+                    <option value="+255">Tanzania +255</option>
+                    <option value="+256">Uganda +256</option>
+                    <option value="+257">Burundi +257</option>
+                    <option value="+258">Mozambique +258</option>
+                    <option value="+260">Zambia +260</option>
+                    <option value="+261">Madagascar +261</option>
+                    <option value="+262">Réunion +262</option>
+                    <option value="+263">Zimbabwe +263</option>
+                    <option value="+264">Namibia +264</option>
+                    <option value="+265">Malawi +265</option>
+                    <option value="+266">Lesotho +266</option>
+                    <option value="+267">Botswana +267</option>
+                    <option value="+268">Eswatini +268</option>
+                    <option value="+269">Comoros +269</option>
+                    <option value="+27">South Africa +27</option>
+                    <option value="+290">Saint Helena +290</option>
+                    <option value="+291">Eritrea +291</option>
+                    <option value="+297">Aruba +297</option>
+                    <option value="+298">Faroe Islands +298</option>
+                    <option value="+299">Greenland +299</option>
+                    <option value="+350">Gibraltar +350</option>
+                    <option value="+351">Portugal +351</option>
+                    <option value="+352">Luxembourg +352</option>
+                    <option value="+353">Ireland +353</option>
+                    <option value="+354">Iceland +354</option>
+                    <option value="+355">Albania +355</option>
+                    <option value="+356">Malta +356</option>
+                    <option value="+357">Cyprus +357</option>
+                    <option value="+358">Finland +358</option>
+                    <option value="+359">Bulgaria +359</option>
+                    <option value="+370">Lithuania +370</option>
+                    <option value="+371">Latvia +371</option>
+                    <option value="+372">Estonia +372</option>
+                    <option value="+373">Moldova +373</option>
+                    <option value="+374">Armenia +374</option>
+                    <option value="+375">Belarus +375</option>
+                    <option value="+376">Andorra +376</option>
+                    <option value="+377">Monaco +377</option>
+                    <option value="+378">San Marino +378</option>
+                    <option value="+379">Vatican City +379</option>
+                    <option value="+380">Ukraine +380</option>
+                    <option value="+381">Serbia +381</option>
+                    <option value="+382">Montenegro +382</option>
+                    <option value="+383">Kosovo +383</option>
+                    <option value="+385">Croatia +385</option>
+                    <option value="+386">Slovenia +386</option>
+                    <option value="+387">Bosnia and Herzegovina +387</option>
+                    <option value="+389">North Macedonia +389</option>
+                    <option value="+420">Czech Republic +420</option>
+                    <option value="+421">Slovakia +421</option>
+                    <option value="+423">Liechtenstein +423</option>
+                    <option value="+43">Austria +43</option>
+                    <option value="+44">United Kingdom +44</option>
+                    <option value="+45">Denmark +45</option>
+                    <option value="+46">Sweden +46</option>
+                    <option value="+47">Norway +47</option>
+                    <option value="+48">Poland +48</option>
+                    <option value="+49">Germany +49</option>
+                    <option value="+500">Falkland Islands +500</option>
+                    <option value="+501">Belize +501</option>
+                    <option value="+502">Guatemala +502</option>
+                    <option value="+503">El Salvador +503</option>
+                    <option value="+504">Honduras +504</option>
+                    <option value="+505">Nicaragua +505</option>
+                    <option value="+506">Costa Rica +506</option>
+                    <option value="+507">Panama +507</option>
+                    <option value="+508">Saint Pierre and Miquelon +508</option>
+                    <option value="+509">Haiti +509</option>
+                    <option value="+51">Peru +51</option>
+                    <option value="+52">Mexico +52</option>
+                    <option value="+53">Cuba +53</option>
+                    <option value="+54">Argentina +54</option>
+                    <option value="+55">Brazil +55</option>
+                    <option value="+56">Chile +56</option>
+                    <option value="+57">Colombia +57</option>
+                    <option value="+58">Venezuela +58</option>
+                    <option value="+60">Malaysia +60</option>
+                    <option value="+61">Australia +61</option>
+                    <option value="+62">Indonesia +62</option>
+                    <option value="+63">Philippines +63</option>
+                    <option value="+64">New Zealand +64</option>
+                    <option value="+65">Singapore +65</option>
+                    <option value="+66">Thailand +66</option>
+                    <option value="+679">Fiji +679</option>
+                    <option value="+680">Palau +680</option>
+                    <option value="+681">Wallis and Futuna +681</option>
+                    <option value="+682">Cook Islands +682</option>
+                    <option value="+683">Niue +683</option>
+                    <option value="+685">Samoa +685</option>
+                    <option value="+686">Kiribati +686</option>
+                    <option value="+687">New Caledonia +687</option>
+                    <option value="+688">Tuvalu +688</option>
+                    <option value="+689">French Polynesia +689</option>
+                    <option value="+690">Tokelau +690</option>
+                    <option value="+691">Micronesia +691</option>
+                    <option value="+692">Marshall Islands +692</option>
+                    <option value="+7">Kazakhstan/Russia +7</option>
+                    <!-- Additional country codes can be added here as needed -->
+                </select>
+                <label for="oobe-number">Phone number</label>
+                <input id="oobe-number" type="tel" placeholder="123 456 7890" required>
+                <div id="oobe-hint">FlipPhoneOS will remember your number and will not ask again.</div>
+                <div class="oobe-actions">
+                    <button type="submit">Save & Continue</button>
+                    <button type="button" onclick="clearOobe()">Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
